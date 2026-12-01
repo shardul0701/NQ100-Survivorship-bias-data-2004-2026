@@ -22,5 +22,8 @@
     "https://ir.nasdaq.com/news-releases/news-release-details/lumentum-holdings-inc-join-nasdaq-100-indexr-beginning-may-18: 403 Client Error: Forbidden for url: https://ir.nasdaq.com/news-releases/news-release-details/lumentum-holdings-inc-join-nasdaq-100-indexr-beginning-may-18"
   ],
   "successful_fetches": 0,
-  "successful": false
+  "failed_fetches": 12,
+  "blocked_fetches": 12,
+  "successful": false,
+  "last_successful_fetch_at": "2026-10-07T17:49:21+00:00"
 }

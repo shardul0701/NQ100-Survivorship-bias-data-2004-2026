@@ -14,7 +14,8 @@ def test_refresh_cannot_auto_merge_before_all_release_gates():
     live_gate = workflow.index("- name: Gate on the live constituent check")
     alert_gate = workflow.index("- name: Fail if an alert could not be raised")
     merge = workflow.index("- name: Auto-merge the validated membership PR")
-    assert opened < live_gate < alert_gate < merge
+    freshness_gate = workflow.index("- name: Fail the run if the dataset is stale or incomplete")
+    assert opened < live_gate < alert_gate < freshness_gate < merge
     assert "gh pr merge" not in workflow[opened:live_gate]
 
 
