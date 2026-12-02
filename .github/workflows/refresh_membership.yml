@@ -57,7 +57,12 @@ jobs:
         run: python scripts/alert_manual_review.py --index nq100 --alert
       - name: Freshness and YAML checks
         run: |
-          python scripts/check_freshness.py --index nq100
+          # --no-fail here on purpose: this is the step that WRITES the freshness
+          # report, and it runs before the review PR is opened. Letting it exit
+          # non-zero would abort the job and skip the PR entirely, so a stale
+          # dataset would also stop being refreshed -- the opposite of the point.
+          # Enforcement is the final step in this job, after the data lands.
+          python scripts/check_freshness.py --index nq100 --no-fail
           python scripts/validate_yaml.py
       - name: Upload audit artifacts
         if: always()
@@ -131,11 +136,28 @@ jobs:
           echo "::error::An alert step failed (see its log); the condition it was reporting may be unannounced."
           exit 1
 
-      - name: Gate on official-source freshness
-        # The current list can match while every announcement fetch is blocked.
-        # Keep the report/PR visible, but do not auto-merge an unverified update.
-        if: ${{ !cancelled() }}
-        run: python scripts/gate_freshness.py
+      - name: Fail the run if the dataset is stale or incomplete
+        # Deliberately last, and if: always(). The refresh has to land first -- a
+        # consumer pinning this repo is better off with fresh-but-flagged data and
+        # a red run than with a green run and a roster that quietly stopped moving.
+        # From 2026-10-08 the official source refused every request from this
+        # runner and every run stayed green for 37 weekdays: this gate is what
+        # was missing (ported from the S&P 500 repo).
+        if: always()
+        shell: bash
+        run: |
+          f=metadata/data_freshness.json
+          if [ ! -f "$f" ]; then
+            echo "::error::$f was not produced -- freshness is unknown, which is not the same as fine."
+            exit 1
+          fi
+          level="$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["confidence_level"])' "$f")"
+          echo "confidence_level=$level"
+          if [ "$level" != "high" ]; then
+            python -c 'import json,sys;[print("::error::stale_or_incomplete: "+w) for w in json.load(open(sys.argv[1]))["warnings"]]' "$f"
+            exit 1
+          fi
+          echo "Dataset is current."
 
       - name: Auto-merge the validated membership PR
         if: ${{ steps.review_pr.outputs.url != '' }}
