@@ -53,11 +53,39 @@ def test_one_refused_run_within_grace_is_a_note_not_stale(meta):
     assert any("refused every request this run (HTTP 401/403/429 on 3 of 3)" in n for n in out["notes"])
 
 
-def test_a_refusal_past_the_grace_period_is_stale(meta):
+def test_a_standing_refusal_with_a_passing_live_check_is_high_but_live_check_only(meta):
+    # 2026-12-13: ir.nasdaq.com refuses an honest client from a residential
+    # connection too, so a refusal past the grace is a standing condition.
+    _write(meta, _refused_run(_iso(R.FETCH_GRACE_DAYS + 5)))
+    out = R.check_freshness("nq100")
+    assert out["confidence_level"] == "high"
+    assert out["warnings"] == []
+    assert out["verification"] == "live_check_only"
+    assert any("standing condition" in n for n in out["notes"])
+
+
+def test_without_the_standing_flag_a_refusal_past_the_grace_is_still_stale(meta, monkeypatch):
+    original = R.profile
+    monkeypatch.setattr(R, "profile", lambda index: {
+        k: v for k, v in original(index).items() if k != "refusal_is_standing"})
     _write(meta, _refused_run(_iso(R.FETCH_GRACE_DAYS + 0.5)))
     out = R.check_freshness("nq100")
     assert out["confidence_level"] == "stale_or_incomplete"
     assert any(w.startswith("no successful official-source fetch since") for w in out["warnings"])
+
+
+def test_a_failure_that_is_not_a_refusal_is_still_stale(meta):
+    state = {**_refused_run(_iso(R.FETCH_GRACE_DAYS + 0.5)), "blocked_fetches": 1}
+    _write(meta, state)
+    out = R.check_freshness("nq100")
+    assert out["confidence_level"] == "stale_or_incomplete"
+    assert out["verification"] == "official_and_live_check"
+
+
+def test_a_successful_fetch_reports_official_verification(meta):
+    _write(meta, {"fetched_at": _iso(0), "successful": True, "successful_fetches": 3,
+                  "discovery_sources": 1, "crawled_urls": 9, "errors": []})
+    assert R.check_freshness("nq100")["verification"] == "official_and_live_check"
 
 
 def test_no_grace_when_the_live_check_does_not_pass(meta):
@@ -71,7 +99,7 @@ def test_refused_run_is_not_blamed_on_markup(meta):
     _write(meta, _refused_run(None))
     out = R.check_freshness("nq100")
     assert not any("markup" in w for w in out["warnings"])
-    assert any("no successful official-source fetch on record" in w for w in out["warnings"])
+    assert any("last successful official fetch never" in n for n in out["notes"])
 
 
 def test_a_blind_crawler_is_still_reported(meta):

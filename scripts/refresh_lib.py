@@ -69,6 +69,14 @@ INDEX_PROFILES = {
         "max_members": 110,
         # 120 observed gaps between real membership changes, max 364 days
         "quiet_period_days": 400,
+        # ir.nasdaq.com (and GlobeNewswire, Nasdaq's own distributor) refuse
+        # automated clients, including an honestly identified one from a
+        # residential connection (checked 2026-12-13). A refusal is therefore a
+        # standing condition, not a sign the data went stale: while the live
+        # check confirms the YAML against Nasdaq's current list, it is reported
+        # as a note and recorded as verification "live_check_only". Any other
+        # fetch failure, a live-check mismatch, or a stale live check still fails.
+        "refusal_is_standing": True,
         "candidate_file": AUDIT_DIR / "nq100_official_candidates.csv",
         "official_domains": {
             "nasdaq.com",
@@ -1389,6 +1397,7 @@ def check_freshness(index: str) -> dict:
     live = json.loads(live_state_path.read_text(encoding="utf-8")) if live_state_path.exists() else {}
     live_status = live.get("status")
     last_ok = last_successful_fetch(fetch_state)
+    verification = "official_and_live_check"
     if not fetch_state.get("successful"):
         failed = int(fetch_state.get("failed_fetches", len(fetch_state.get("errors") or [])))
         blocked = int(fetch_state.get("blocked_fetches", 0))
@@ -1405,7 +1414,16 @@ def check_freshness(index: str) -> dict:
         # One refused run is not stale data: the live check below compares the
         # YAML with the provider's current list, independently of the crawler.
         # A refusal that outlasts the grace period still fails the run.
-        if age is not None and age <= FETCH_GRACE_DAYS and live_status == "pass":
+        refused_only = bool(failed) and blocked == failed
+        if refused_only and prof.get("refusal_is_standing") and live_status == "pass":
+            verification = "live_check_only"
+            notes.append(
+                f"{why}; this source refuses automated access as a standing condition. "
+                f"Membership is verified by the live constituent check only (last "
+                f"successful official fetch {last_ok or 'never'}), so a change is "
+                f"caught when it takes effect, not when it is announced"
+            )
+        elif age is not None and age <= FETCH_GRACE_DAYS and live_status == "pass":
             notes.append(
                 f"{why}; last successful fetch {last_ok} ({age:.1f} days ago) is within "
                 f"the {FETCH_GRACE_DAYS}-day grace and the live constituent check passes"
@@ -1470,6 +1488,9 @@ def check_freshness(index: str) -> dict:
         "latest_live_check": live.get("checked_at"),
         "latest_live_check_pass": live.get("last_pass_at"),
         "confidence_level": "high" if not warnings else "stale_or_incomplete",
+        # How "high" was reached: with the official announcements, or with the
+        # live check alone because the official source refuses automated access.
+        "verification": verification,
         "warnings": warnings,
         "notes": notes,
     }
