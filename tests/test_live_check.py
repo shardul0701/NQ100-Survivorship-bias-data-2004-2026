@@ -1,10 +1,12 @@
 """Network-free tests for the live-constituent check, the issue alerts and year rollover."""
 
 from datetime import date, datetime, timedelta, timezone
+import json
 from pathlib import Path
 import sys
 
 import pytest
+import requests
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,18 +91,101 @@ def test_share_class_punctuation_is_not_a_mismatch_but_share_classes_are_distinc
     assert L.compare_key("GOOG", {}) != L.compare_key("GOOGL", {})
 
 
-@pytest.mark.parametrize(
-    "stamp",
-    ["Oct 5, 2026", "Oct 5, 2026  3:47 PM", "Oct 5, 2026 3:47 PM", " Oct 5, 2026 "],
-)
-def test_nasdaq_stamp_parses_with_and_without_the_session_time(stamp):
-    # The 2026-10-05 scheduled run (19:47Z, mid-session) failed on the time suffix.
-    assert L.parse_nasdaq_stamp(stamp) == date(2026, 10, 5)
+class _Resp:
+    def __init__(self, status=200, payload=None, text=None):
+        self.status_code, self._payload = status, payload
+        self.text = text if text is not None else json.dumps(payload or {})
+
+    def json(self):
+        return self._payload
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.HTTPError(str(self.status_code))
 
 
-def test_an_unrecognised_nasdaq_stamp_still_raises():
+def test_nasdaq_index_walks_back_to_the_latest_trade_date_with_data(monkeypatch):
+    asked = []
+    rows = [{"Name": "APPLE INC.", "Symbol": "AAPL"}, {"Name": "ALPHABET", "Symbol": "googl "}]
+
+    def fake(method, url, **kw):
+        asked.append(kw["data"]["tradeDate"][:10])
+        # Sunday and Saturday are empty; Friday has the list.
+        return _Resp(payload={"aaData": rows if kw["data"]["tradeDate"].startswith("2026-12-11") else []})
+
+    monkeypatch.setattr(L, "request_with_retry", fake)
+    members, as_of, _ = L.fetch_nasdaq_index(today=date(2026, 12, 13))
+    assert members == {"AAPL", "GOOGL"}
+    assert as_of == date(2026, 12, 11)
+    assert asked == ["2026-12-13", "2026-12-12", "2026-12-11"]
+
+
+def test_nasdaq_index_raises_when_no_day_has_data(monkeypatch):
+    monkeypatch.setattr(L, "request_with_retry", lambda m, u, **kw: _Resp(payload={"aaData": []}))
     with pytest.raises(ValueError):
-        L.parse_nasdaq_stamp("2026-10-05")
+        L.fetch_nasdaq_index(today=date(2026, 12, 13))
+
+
+def test_invesco_keeps_stocks_and_adrs_only():
+    payload = {"holdings": [
+        {"ticker": "AAPL", "securityTypeName": "Common Stock"},
+        {"ticker": "ASML", "securityTypeName": "American Depository Receipt - NY"},
+        {"ticker": "PDD", "securityTypeName": "American Depository Receipt"},
+        {"ticker": "NQZ6", "securityTypeName": "Index Future"},
+        {"ticker": "USD", "securityTypeName": "Currency"},
+        {"ticker": None, "securityTypeName": "Synthetic Cash"},
+    ]}
+    assert L.invesco_equity_tickers(payload) == {"AAPL", "ASML", "PDD"}
+
+
+def test_invesco_as_of_is_the_effective_business_date(monkeypatch):
+    payload = {"effectiveBusinessDate": "2026-12-10", "holdings": [
+        {"ticker": "AAPL", "securityTypeName": "Common Stock"}]}
+    monkeypatch.setattr(L, "request_with_retry", lambda m, u, **kw: _Resp(text=json.dumps(payload)))
+    members, as_of, _ = L.fetch_invesco_qqq()
+    assert members == {"AAPL"} and as_of == date(2026, 12, 10)
+
+
+def test_every_request_carries_the_honest_user_agent(monkeypatch):
+    seen = {}
+
+    def fake_request(method, url, headers, timeout, **kw):
+        seen.update(headers)
+        return _Resp(status=403)
+
+    monkeypatch.setattr(L.requests, "request", fake_request)
+    L.request_with_retry("GET", "u")
+    assert seen["User-Agent"] == L.HONEST_UA
+    assert not hasattr(L, "BROWSER_UA")
+
+
+def test_transient_failures_are_retried_but_a_refusal_is_not(monkeypatch):
+    monkeypatch.setattr(L, "RETRY_DELAYS_SECONDS", (0, 0))
+    calls = iter([requests.ConnectionError("reset"), _Resp(status=503), _Resp(status=200)])
+
+    def flaky(method, url, headers, timeout, **kw):
+        item = next(calls)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    monkeypatch.setattr(L.requests, "request", flaky)
+    assert L.request_with_retry("GET", "u").status_code == 200
+    n = {"calls": 0}
+
+    def refuse(method, url, headers, timeout, **kw):
+        n["calls"] += 1
+        return _Resp(status=403)
+
+    monkeypatch.setattr(L.requests, "request", refuse)
+    assert L.request_with_retry("GET", "u").status_code == 403 and n["calls"] == 1
+
+
+def test_nq100_profile_gates_on_nasdaqs_index_site():
+    prof = L.PROFILES["nq100"]
+    assert prof["official"] == "nasdaq_index"
+    assert prof["advisory"][0] == "invesco_qqq"
+    assert set(L.SOURCES) >= {"nasdaq_index", "invesco_qqq", "upstream_n100tickers", "ssga_spy"}
 
 
 def test_weekday_window_skips_weekends():
@@ -131,7 +216,7 @@ def test_issue_body_names_the_tickers():
         "pit_count_today": 101,
         "sources": [
             {
-                "name": "nasdaq_api", "url": "u", "role": "official", "reachable": True,
+                "name": "nasdaq_index", "url": "u", "role": "official", "reachable": True,
                 "as_of": "2026-10-01", "count": 101, "error": None,
                 "missing_from_pit": ["LITE"], "extra_in_pit": ["CSGP"],
                 "window": ["2026-09-30", "2026-10-05"],

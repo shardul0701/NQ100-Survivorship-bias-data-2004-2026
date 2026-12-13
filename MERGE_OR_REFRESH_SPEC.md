@@ -96,9 +96,13 @@ python scripts/check_live_constituents.py --index nq100          # writes metada
 python scripts/check_live_constituents.py --index nq100 --gate   # exit 1 if it needs attention
 ```
 
-- The official source is Nasdaq's own constituent list (`api.nasdaq.com`, `nasdaq100`). Only it
-  can fail the check. The upstream `n100tickers` list is fetched as an advisory cross-check
-  and is reported, never gated on.
+- The official source is the Nasdaq-100 member list on Nasdaq's index site (Global Index Watch,
+  `indexes.nasdaqomx.com/Index/WeightingData`, NDX, end of day, latest trade date with data).
+  Only it can fail the check. Invesco's QQQ holdings (stocks and ADRs) and the upstream
+  `n100tickers` list are advisory cross-checks, reported and never gated on. Until 2026-12-13
+  the official source was `api.nasdaq.com`, which only answers a client posing as a browser
+  and times out for an honest one; every source now uses the honest `PITMembershipRefresh`
+  User-Agent.
 - The comparison is by name, not count, so a one-for-one swap is caught.
 - A name is reported only if it disagrees on every weekday from one day before to two days
   after the source's as-of date. That absorbs a provider publishing a change a day early or
