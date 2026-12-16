@@ -1,14 +1,31 @@
 {
   "index_name": "Nasdaq-100",
-  "checked_at": "2026-12-15T08:39:50+00:00",
+  "checked_at": "2026-12-16T05:01:36+00:00",
   "status": "pass",
   "pit_count_today": 101,
   "official_source": "nasdaq_index",
   "sources": [
     {
       "name": "nasdaq_index",
-      "url": "https://indexes.nasdaqomx.com/Index/WeightingData (NDX, EOD 2026-12-14)",
+      "url": "https://indexes.nasdaqomx.com/Index/WeightingData (NDX, EOD 2026-12-15)",
       "role": "official",
+      "reachable": true,
+      "as_of": "2026-12-15",
+      "count": 101,
+      "error": null,
+      "missing_from_pit": [],
+      "extra_in_pit": [],
+      "window": [
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17"
+      ]
+    },
+    {
+      "name": "invesco_qqq",
+      "url": "https://dng-api.invesco.com/cache/v1/accounts/en_US/shareclasses/QQQ/holdings/fund?idType=ticker&productType=ETF",
+      "role": "advisory",
       "reachable": true,
       "as_of": "2026-12-14",
       "count": 101,
@@ -23,39 +40,22 @@
       ]
     },
     {
-      "name": "invesco_qqq",
-      "url": "https://dng-api.invesco.com/cache/v1/accounts/en_US/shareclasses/QQQ/holdings/fund?idType=ticker&productType=ETF",
-      "role": "advisory",
-      "reachable": true,
-      "as_of": "2026-12-11",
-      "count": 101,
-      "error": null,
-      "missing_from_pit": [],
-      "extra_in_pit": [],
-      "window": [
-        "2026-12-10",
-        "2026-12-11",
-        "2026-12-14",
-        "2026-12-15"
-      ]
-    },
-    {
       "name": "upstream_n100tickers",
       "url": "https://raw.githubusercontent.com/jmccarrell/n100tickers/main/src/nasdaq_100_ticker_history/n100-ticker-changes-2026.yaml",
       "role": "advisory",
       "reachable": true,
-      "as_of": "2026-12-15",
+      "as_of": "2026-12-16",
       "count": 101,
       "error": null,
       "missing_from_pit": [],
       "extra_in_pit": [],
       "window": [
-        "2026-12-14",
         "2026-12-15",
         "2026-12-16",
-        "2026-12-17"
+        "2026-12-17",
+        "2026-12-18"
       ]
     }
   ],
-  "last_pass_at": "2026-12-15T08:39:50+00:00"
+  "last_pass_at": "2026-12-16T05:01:36+00:00"
 }
