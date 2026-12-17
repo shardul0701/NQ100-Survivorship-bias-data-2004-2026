@@ -1,47 +1,30 @@
 {
   "index_name": "Nasdaq-100",
-  "checked_at": "2026-12-16T20:17:21+00:00",
+  "checked_at": "2026-12-17T17:12:55+00:00",
   "status": "pass",
   "pit_count_today": 101,
   "official_source": "nasdaq_index",
   "sources": [
     {
       "name": "nasdaq_index",
-      "url": "https://indexes.nasdaqomx.com/Index/WeightingData (NDX, EOD 2026-12-15)",
+      "url": "https://indexes.nasdaqomx.com/Index/WeightingData (NDX, EOD 2026-12-16)",
       "role": "official",
       "reachable": true,
-      "as_of": "2026-12-15",
+      "as_of": "2026-12-16",
       "count": 101,
       "error": null,
       "missing_from_pit": [],
       "extra_in_pit": [],
       "window": [
-        "2026-12-14",
         "2026-12-15",
         "2026-12-16",
-        "2026-12-17"
+        "2026-12-17",
+        "2026-12-18"
       ]
     },
     {
       "name": "invesco_qqq",
       "url": "https://dng-api.invesco.com/cache/v1/accounts/en_US/shareclasses/QQQ/holdings/fund?idType=ticker&productType=ETF",
-      "role": "advisory",
-      "reachable": true,
-      "as_of": "2026-12-15",
-      "count": 101,
-      "error": null,
-      "missing_from_pit": [],
-      "extra_in_pit": [],
-      "window": [
-        "2026-12-14",
-        "2026-12-15",
-        "2026-12-16",
-        "2026-12-17"
-      ]
-    },
-    {
-      "name": "upstream_n100tickers",
-      "url": "https://raw.githubusercontent.com/jmccarrell/n100tickers/main/src/nasdaq_100_ticker_history/n100-ticker-changes-2026.yaml",
       "role": "advisory",
       "reachable": true,
       "as_of": "2026-12-16",
@@ -55,7 +38,24 @@
         "2026-12-17",
         "2026-12-18"
       ]
+    },
+    {
+      "name": "upstream_n100tickers",
+      "url": "https://raw.githubusercontent.com/jmccarrell/n100tickers/main/src/nasdaq_100_ticker_history/n100-ticker-changes-2026.yaml",
+      "role": "advisory",
+      "reachable": true,
+      "as_of": "2026-12-17",
+      "count": 101,
+      "error": null,
+      "missing_from_pit": [],
+      "extra_in_pit": [],
+      "window": [
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-21"
+      ]
     }
   ],
-  "last_pass_at": "2026-12-16T20:17:21+00:00"
+  "last_pass_at": "2026-12-17T17:12:55+00:00"
 }
