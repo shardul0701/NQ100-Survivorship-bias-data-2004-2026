@@ -128,7 +128,9 @@ changes:
       - BATRA
       - BATRK
 
-  '2016-06-10':
+  # Effective prior to the open on Monday 2016-06-20. This was keyed 2016-06-10,
+  # around the announcement; the four Liberty lines stayed in the index until 06-20.
+  '2016-06-20':
     difference:
       - LMCA
       - LMCK
@@ -136,6 +138,10 @@ changes:
       - BATRK
     union:
       - XRAY
+    evidence_url: https://mondovisione.com/news/dentsply-sirona-inc-to-join-the-nasdaq-100-index-beginning-june-20-2016-2016611
+    evidence_note: republished Nasdaq release; XRAY becomes a component prior to market open on
+      Monday, June 20, 2016, replacing LMCA, LMCK, BATRA and BATRK
+    confidence_score: 0.90
 
   '2016-07-18':
     difference:
