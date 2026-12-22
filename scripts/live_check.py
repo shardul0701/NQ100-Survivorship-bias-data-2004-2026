@@ -233,7 +233,9 @@ def invesco_equity_tickers(payload: dict) -> set[str]:
 
 def fetch_invesco_qqq() -> tuple[set[str], date, str]:
     """QQQ's daily holdings: the Nasdaq-100 as the largest tracker holds it."""
-    resp = request_with_retry("GET", INVESCO_QQQ_URL)
+    # Say what we accept: GitHub's runners got 406 Not Acceptable without it
+    # (2026-12-22), while the same request from elsewhere returned JSON.
+    resp = request_with_retry("GET", INVESCO_QQQ_URL, headers={"Accept": "application/json"})
     resp.raise_for_status()
     payload = json.loads(resp.text)
     stamp = payload.get("effectiveBusinessDate") or payload.get("effectiveDate")
@@ -304,13 +306,40 @@ SOURCES = {
 # --------------------------------------------------------------------------- #
 # Run
 # --------------------------------------------------------------------------- #
-def required_session(now: datetime) -> date:
-    """Require today's roster from the opening bell."""
+# Nasdaq publishes a session's closing (EOD) NDX weights only after that
+# session's close: during the session the endpoint returns an empty list for the
+# day (verified 2026-12-22 12:57 ET), and the 2026-12-21 list was out by 22:56 ET.
+# Until this long after a session's close, the previous session's list is still
+# the newest one that can exist, so it still counts as current.
+NDX_EOD_PUBLICATION_LAG = timedelta(hours=8)
+
+
+def _nasdaq_sessions(now: datetime):
     from zoneinfo import ZoneInfo
     import pandas_market_calendars as calendars
     day = now.astimezone(ZoneInfo("America/New_York")).date()
-    sessions = calendars.get_calendar("NASDAQ").schedule(day - timedelta(days=14), day)
+    return calendars.get_calendar("NASDAQ").schedule(day - timedelta(days=14), day)
+
+
+def current_session(now: datetime) -> date:
+    """The latest session that has opened (what "today" means for membership)."""
+    sessions = _nasdaq_sessions(now)
     return sessions.index[sessions.market_open <= now][-1].date()
+
+
+def required_session(now: datetime) -> date:
+    """The oldest Nasdaq roster date that still counts as current.
+
+    It is the latest session whose closing weights should be published by now,
+    i.e. whose close was at least NDX_EOD_PUBLICATION_LAG ago. A newer roster
+    (the current session's, once Nasdaq has published it) is accepted too.
+
+    Requiring the current session from the opening bell (PR #13) failed every
+    run made during the day, because that session's list doesn't exist until
+    after its close, and GitHub starts the 11:17 UTC cron hours late.
+    """
+    sessions = _nasdaq_sessions(now)
+    return sessions.index[sessions.market_close + NDX_EOD_PUBLICATION_LAG <= now][-1].date()
 
 
 def coverage_problem(sources: list[dict], now: datetime) -> str:
@@ -319,8 +348,9 @@ def coverage_problem(sources: list[dict], now: datetime) -> str:
         return "No dated Nasdaq roster available"
     as_of = date.fromisoformat(off["as_of"])
     expected = required_session(now)
-    if as_of != expected:
-        return f"Nasdaq roster dated {as_of}, required session {expected}"
+    if as_of < expected:
+        return (f"Nasdaq roster dated {as_of}, required session {expected} or later "
+                f"(its closing weights should be published by now)")
     for src in sources[1:]:
         if (src.get("reachable") and (src.get("as_of") or "") > off["as_of"]
                 and (src.get("missing_from_pit") or src.get("extra_in_pit"))):
@@ -371,7 +401,7 @@ def run_check(index: str) -> dict:
     problem = coverage_problem(sources, now) if index == "nq100" else ""
     if problem and status == "pass":
         status = "unverified"
-    today = required_session(now) if index == "nq100" else date.today()
+    today = current_session(now) if index == "nq100" else date.today()
     state = {
         "index_name": prof["index_name"],
         "checked_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
