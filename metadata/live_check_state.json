@@ -1,7 +1,7 @@
 {
   "index_name": "Nasdaq-100",
-  "checked_at": "2026-12-22T17:58:18+00:00",
-  "status": "unverified",
+  "checked_at": "2026-12-22T18:08:59+00:00",
+  "status": "pass",
   "pit_count_today": 101,
   "official_source": "nasdaq_index",
   "sources": [
@@ -21,15 +21,17 @@
     },
     {
       "name": "invesco_qqq",
-      "url": "",
+      "url": "https://dng-api.invesco.com/cache/v1/accounts/en_US/shareclasses/QQQ/holdings/fund?idType=ticker&productType=ETF",
       "role": "advisory",
-      "reachable": false,
-      "as_of": null,
-      "count": 0,
-      "error": "HTTPError: 406 Client Error: Not Acceptable for url: https://dng-api.invesco.com/cache/v1/accounts/en_US/shareclasses/QQQ/holdings/fund?idType=ticker&productType=ETF",
+      "reachable": true,
+      "as_of": "2026-12-21",
+      "count": 101,
+      "error": null,
       "missing_from_pit": [],
       "extra_in_pit": [],
-      "window": []
+      "window": [
+        "2026-12-21"
+      ]
     },
     {
       "name": "upstream_n100tickers",
@@ -46,6 +48,6 @@
       ]
     }
   ],
-  "coverage_problem": "Nasdaq roster dated 2026-12-21, required session 2026-12-22",
-  "last_pass_at": "2026-12-22T03:56:43+00:00"
+  "coverage_problem": "",
+  "last_pass_at": "2026-12-22T18:08:59+00:00"
 }
