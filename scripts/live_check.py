@@ -18,12 +18,7 @@ name-level diff can. This module is that diff. It is deliberately independent
 of the crawler -- it shares no parsing with it -- so a blind crawler cannot
 also blind the check.
 
-Boundary tolerance: a provider can publish a change a day early or late
-relative to the effective date in the YAML. A name is reported only if it
-disagrees with the YAML on EVERY weekday in [as_of - 1, as_of + 2].
-
-Self-contained on purpose (PyYAML + requests, openpyxl for S&P) so the same
-file serves both PIT repositories.
+Nasdaq requires exact session membership. S&P retains its weekday tolerance.
 """
 
 from __future__ import annotations
@@ -248,9 +243,9 @@ def fetch_invesco_qqq() -> tuple[set[str], date, str]:
 
 def fetch_upstream_n100tickers() -> tuple[set[str], date, str]:
     """Community cross-check (jmccarrell/n100tickers, this dataset's 2015+
-    base). Not official and sometimes days late, so it never gates the status;
-    it is reported so a disagreement with BOTH sources is easy to spot."""
-    as_of = date.today()
+    base). A newer disagreement requires confirmation from Nasdaq."""
+    from zoneinfo import ZoneInfo
+    as_of = datetime.now(ZoneInfo("America/New_York")).date()
     url = (
         "https://raw.githubusercontent.com/jmccarrell/n100tickers/main/src/"
         f"nasdaq_100_ticker_history/n100-ticker-changes-{as_of.year}.yaml"
@@ -309,6 +304,30 @@ SOURCES = {
 # --------------------------------------------------------------------------- #
 # Run
 # --------------------------------------------------------------------------- #
+def required_session(now: datetime) -> date:
+    """Require today's roster from the opening bell."""
+    from zoneinfo import ZoneInfo
+    import pandas_market_calendars as calendars
+    day = now.astimezone(ZoneInfo("America/New_York")).date()
+    sessions = calendars.get_calendar("NASDAQ").schedule(day - timedelta(days=14), day)
+    return sessions.index[sessions.market_open <= now][-1].date()
+
+
+def coverage_problem(sources: list[dict], now: datetime) -> str:
+    off = (sources or [{}])[0]
+    if not off.get("reachable") or not off.get("as_of"):
+        return "No dated Nasdaq roster available"
+    as_of = date.fromisoformat(off["as_of"])
+    expected = required_session(now)
+    if as_of != expected:
+        return f"Nasdaq roster dated {as_of}, required session {expected}"
+    for src in sources[1:]:
+        if (src.get("reachable") and (src.get("as_of") or "") > off["as_of"]
+                and (src.get("missing_from_pit") or src.get("extra_in_pit"))):
+            return f"Newer {src['name']} roster disagrees as of {src['as_of']}"
+    return ""
+
+
 def run_check(index: str) -> dict:
     prof = PROFILES[index]
     aliases = load_aliases()
@@ -325,9 +344,16 @@ def run_check(index: str) -> dict:
                     f"{prof['min_members']}-{prof['max_members']} range -- the "
                     f"source format probably changed"
                 )
-            res.missing_from_pit, res.extra_in_pit, res.window = persistent_diff(
-                lambda day: pit_members(index, day), live, as_of, aliases
-            )
+            if index == "nq100":
+                pit = {compare_key(t, aliases): t for t in pit_members(index, as_of)}
+                actual = {compare_key(t, aliases): t for t in live}
+                res.missing_from_pit = sorted(actual[k] for k in actual.keys() - pit.keys())
+                res.extra_in_pit = sorted(pit[k] for k in pit.keys() - actual.keys())
+                res.window = [as_of.isoformat()]
+            else:
+                res.missing_from_pit, res.extra_in_pit, res.window = persistent_diff(
+                    lambda day: pit_members(index, day), live, as_of, aliases
+                )
             res.reachable = True
         except Exception as exc:  # recorded, never swallowed: see status below
             res.error = f"{type(exc).__name__}: {exc}"[:300]
@@ -340,14 +366,20 @@ def run_check(index: str) -> dict:
         status = "mismatch"
     else:
         status = "pass"
-    today = date.today()
+    now = datetime.now(timezone.utc)
+    sources = [asdict(r) for r in results]
+    problem = coverage_problem(sources, now) if index == "nq100" else ""
+    if problem and status == "pass":
+        status = "unverified"
+    today = required_session(now) if index == "nq100" else date.today()
     state = {
         "index_name": prof["index_name"],
         "checked_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
         "status": status,
         "pit_count_today": len(pit_members(index, today)),
         "official_source": official.name,
-        "sources": [asdict(r) for r in results],
+        "sources": sources,
+        "coverage_problem": problem,
     }
     METADATA_DIR.mkdir(parents=True, exist_ok=True)
     previous = load_state()
@@ -372,7 +404,7 @@ SOURCE_ERROR_GRACE_DAYS = 3
 
 
 def needs_attention(state: dict, now: datetime | None = None) -> bool:
-    if state["status"] == "mismatch":
+    if state.get("coverage_problem") or state["status"] in ("mismatch", "unverified"):
         return True
     if state["status"] != "source_error":
         return False
@@ -399,6 +431,10 @@ def render_issue(state: dict) -> tuple[str, str]:
         f"{off['as_of'] or 'n/a'}, {off['count']} members.",
         "",
     ]
+    if state.get("coverage_problem"):
+        lines += [state["coverage_problem"], ""]
+    if state["status"] == "unverified":
+        lines += ["Confirm the session with Nasdaq before changing the roster."]
     if off["error"]:
         lines += [f"Fetch error: `{off['error']}`", ""]
     if off["missing_from_pit"] or off["extra_in_pit"]:
@@ -410,9 +446,8 @@ def render_issue(state: dict) -> tuple[str, str]:
             f"| In the YAML, **not in the official list** | "
             f"{', '.join(off['extra_in_pit']) or '-'} |",
             "",
-            f"A name is listed only if it disagrees on every weekday in "
-            f"{off['window'][0]} .. {off['window'][-1]}, so a change published a "
-            f"day early or late is not reported.",
+            (f"Exact membership comparison for {off['as_of']}." if len(off["window"]) == 1
+             else f"Persistent differences over {off['window'][0]} .. {off['window'][-1]}."),
             "",
         ]
     for adv in state["sources"][1:]:
@@ -423,6 +458,8 @@ def render_issue(state: dict) -> tuple[str, str]:
             )
         else:
             lines.append(f"Advisory `{adv['name']}` unreachable: `{adv['error']}`.")
+    if state["status"] == "unverified":
+        return title, "\n".join(lines)
     lines += [
         "",
         "**To fix:** add a dated change entry for each name to the yearly YAML. "

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -23,6 +24,12 @@ def gate(report: Path = REPORT) -> int:
         for warning in state.get("warnings") or []:
             print(f"::error::{warning}")
         return 1
+    if state.get("index_name") == "Nasdaq-100":
+        from live_check import required_session
+        expected = required_session(datetime.now(timezone.utc)).isoformat()
+        if state.get("official_roster_as_of") != expected or state.get("live_check_status") != "pass":
+            print(f"::error::No verified Nasdaq roster for {expected}")
+            return 1
     print("Freshness gate passed: high confidence.")
     return 0
 

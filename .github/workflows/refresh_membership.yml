@@ -5,6 +5,8 @@ on:
     # Every weekday. Weekly was long enough for a change to come and go
     # unnoticed; the live check below is cheap and is the run that matters.
     - cron: "17 11 * * 1-5"
+    # Recheck after Nasdaq publishes closing weights.
+    - cron: "17 23 * * 1-5"
   workflow_dispatch:
 
 permissions:

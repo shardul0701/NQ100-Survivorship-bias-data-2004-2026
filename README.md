@@ -1,5 +1,19 @@
 # Nasdaq-100 Point-in-Time Universe Files, 2004-2026
 
+### Session verification
+
+Weekday refreshes run at 11:17 and 23:17 UTC. If the IR archive refuses discovery,
+the job stops requesting archive pages and checks Nasdaq Global Index Watch NDX
+closing membership. This fallback can verify effective membership but cannot
+discover future announcements. Review differences before editing the YAML.
+
+Check `metadata/data_freshness.json` for `official_roster_as_of` and
+`announcement_fetch_success`. A passing roster may have `live_check_only`
+verification. Before the open it covers the preceding session. From the open,
+verification requires that session's exact list and may block until EOD.
+A newer conflicting advisory list also blocks confirmation. Run
+`python scripts/gate_freshness.py` before using cached reports.
+
 This repository provides yearly YAML files for a point-in-time Nasdaq-100 universe used in backtesting.
 
 The purpose is to avoid survivorship bias by letting a backtest ask:

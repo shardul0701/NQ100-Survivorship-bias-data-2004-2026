@@ -802,6 +802,9 @@ def fetch_official_candidates(index: str) -> list[dict[str, str]]:
                 failed_fetches += 1
                 if _refused(exc):
                     blocked_fetches += 1
+                    if index == "nq100" and is_discovery:
+                        # Respect an archive refusal. Use the official dated NDX feed.
+                        break
 
     rows: list[dict[str, str]] = []
     manual_rows: list[dict[str, str]] = []
@@ -1396,6 +1399,20 @@ def check_freshness(index: str) -> dict:
     live_state_path = METADATA_DIR / "live_check_state.json"
     live = json.loads(live_state_path.read_text(encoding="utf-8")) if live_state_path.exists() else {}
     live_status = live.get("status")
+    if index == "nq100":
+        from live_check import coverage_problem
+        problem = coverage_problem(live.get("sources", []), datetime.now(timezone.utc))
+        fallback = fetch_state.get("ndx_fallback", {})
+        if fallback.get("error") or fallback.get("missing_from_pit") or fallback.get("extra_in_pit"):
+            warnings.append(f"Dated Nasdaq fallback needs review: {fallback}")
+        if problem or live_status == "unverified":
+            warnings.append(problem or live.get("coverage_problem") or "Unverified session")
+        if live_status not in ("pass", "unverified", "mismatch", "source_error"):
+            warnings.append("Missing Nasdaq comparison outcome")
+        if live_status == "pass" and fetch_state.get("fetched_at") and (
+            not live.get("checked_at") or live["checked_at"] < fetch_state["fetched_at"]
+        ):
+            warnings.append("Live check predates this fetch. Recheck before publication.")
     last_ok = last_successful_fetch(fetch_state)
     verification = "official_and_live_check"
     if not fetch_state.get("successful"):
@@ -1485,6 +1502,8 @@ def check_freshness(index: str) -> dict:
         "latest_trusted_date": latest_change or None,
         "stale_after_date": quiet_after.isoformat() if quiet_after else None,
         "live_check_status": live_status,
+        "official_roster_as_of": (live.get("sources") or [{}])[0].get("as_of"),
+        "announcement_fetch_success": bool(fetch_state.get("successful")),
         "latest_live_check": live.get("checked_at"),
         "latest_live_check_pass": live.get("last_pass_at"),
         "confidence_level": "high" if not warnings else "stale_or_incomplete",

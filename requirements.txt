@@ -7,3 +7,5 @@ python-dateutil>=2.9
 requests>=2.32
 ruamel.yaml>=0.18
 truststore>=0.10
+pandas-market-calendars>=5,<6
+tzdata>=2024.1
