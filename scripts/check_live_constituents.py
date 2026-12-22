@@ -12,6 +12,8 @@ state just written and turns the run red when a human is needed.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
+from live_check import coverage_problem
 
 from github_alerts import GitHub, resolve_alert, upsert_alert
 from live_check import PROFILES, load_state, needs_attention, render_issue, run_check
@@ -29,6 +31,11 @@ def main() -> int:
         if state is None:
             print("::error::live constituent check has never run")
             return 1
+        if args.index == "nq100":
+            reason = coverage_problem(state.get("sources", []), datetime.now(timezone.utc))
+            if reason:
+                print(f"::error::{reason}")
+                return 1
         if needs_attention(state):
             print(f"::error::live constituent check status is {state['status']} -- see the live-check issue")
             return 1

@@ -24,6 +24,8 @@ def _iso(days_ago: float) -> str:
 
 @pytest.fixture
 def meta(tmp_path, monkeypatch):
+    import live_check
+    monkeypatch.setattr(live_check, "required_session", lambda now: date(2026, 12, 21))
     monkeypatch.setattr(R, "METADATA_DIR", tmp_path)
     monkeypatch.setattr(R, "AUDIT_DIR", tmp_path)
     monkeypatch.setattr(R, "latest_yaml_change", lambda index: date.today().isoformat())
@@ -33,7 +35,8 @@ def meta(tmp_path, monkeypatch):
 def _write(meta, fetch_state, live_status="pass"):
     (meta / "nq100_fetch_state.json").write_text(json.dumps(fetch_state), encoding="utf-8")
     (meta / "live_check_state.json").write_text(json.dumps(
-        {"status": live_status, "checked_at": _iso(0), "last_pass_at": _iso(0), "sources": [{}]}),
+        {"status": live_status, "checked_at": _iso(0), "last_pass_at": _iso(0),
+         "sources": [{"reachable": True, "as_of": "2026-12-21"}]}),
         encoding="utf-8")
 
 
@@ -41,6 +44,20 @@ def _refused_run(last_ok):
     return {"fetched_at": _iso(0), "successful": False, "successful_fetches": 0,
             "failed_fetches": 3, "blocked_fetches": 3, "discovery_sources": 1,
             "crawled_urls": 0, "errors": ["403"] * 3, "last_successful_fetch_at": last_ok}
+
+
+def test_dec21_stale_green_metadata_blocked(meta):
+    _write(meta, _refused_run(_iso(18)))
+    path = meta / "live_check_state.json"
+    state = json.loads(path.read_text())
+    state["sources"][0]["as_of"] = "2026-12-18"
+    path.write_text(json.dumps(state))
+    assert R.check_freshness("nq100")["confidence_level"] == "stale_or_incomplete"
+
+
+def test_refused_fetch_with_fallback_error_blocks(meta):
+    _write(meta, dict(_refused_run(_iso(18)), ndx_fallback={"error": "missing EOD"}))
+    assert R.check_freshness("nq100")["confidence_level"] == "stale_or_incomplete"
 
 
 def test_one_refused_run_within_grace_is_a_note_not_stale(meta):

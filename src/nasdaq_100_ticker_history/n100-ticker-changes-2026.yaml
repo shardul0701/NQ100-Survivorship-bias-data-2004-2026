@@ -208,3 +208,10 @@ changes:
       Inc.
     announcement_date: '2026-10-01'
     confidence_score: 0.98
+  '2026-12-21':
+    difference: [ALNY, CRWV, DXCM, MCHP, ODFL]
+    union: [ANT, GM, HLT, KMB, MDLN]
+    source_url: https://www.nasdaq.com/press-release/nasdaq-announces-annual-reconstitution-nasdaq-100-indexr-2026-12-12
+    source_title: Nasdaq Announces Annual Reconstitution of the Nasdaq-100 Index
+    announcement_date: '2026-12-11'
+    confidence_score: 0.99
