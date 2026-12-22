@@ -9,8 +9,11 @@ discover future announcements. Review differences before editing the YAML.
 
 Check `metadata/data_freshness.json` for `official_roster_as_of` and
 `announcement_fetch_success`. A passing roster may have `live_check_only`
-verification. Before the open it covers the preceding session. From the open,
-verification requires that session's exact list and may block until EOD.
+verification. Nasdaq publishes a session's closing list only after its close,
+so until 8 hours after a session's close the preceding session's list still
+counts as current; after that, that session's list (or a newer one) is required.
+A check therefore never accepts a list older than the newest one Nasdaq could
+have published, and runs made during the trading day don't block.
 A newer conflicting advisory list also blocks confirmation. Run
 `python scripts/gate_freshness.py` before using cached reports.
 

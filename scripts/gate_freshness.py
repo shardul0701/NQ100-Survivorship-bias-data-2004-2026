@@ -27,8 +27,8 @@ def gate(report: Path = REPORT) -> int:
     if state.get("index_name") == "Nasdaq-100":
         from live_check import required_session
         expected = required_session(datetime.now(timezone.utc)).isoformat()
-        if state.get("official_roster_as_of") != expected or state.get("live_check_status") != "pass":
-            print(f"::error::No verified Nasdaq roster for {expected}")
+        if (state.get("official_roster_as_of") or "") < expected or state.get("live_check_status") != "pass":
+            print(f"::error::No verified Nasdaq roster for {expected} or later")
             return 1
     print("Freshness gate passed: high confidence.")
     return 0
