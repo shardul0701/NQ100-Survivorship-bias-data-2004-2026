@@ -1,7 +1,7 @@
 # Membership Validation Report
 
 - Index: Nasdaq-100
-- Generated: 2026-12-22T18:08:57+00:00
+- Generated: 2026-12-23T03:22:13+00:00
 - YAML files: 23
 - Errors: 0
 - Warnings: 120
@@ -79,7 +79,7 @@
 - n100-ticker-changes-2016.yaml 2016-02-22: legacy change has no official source metadata
 - n100-ticker-changes-2016.yaml 2016-03-16: legacy change has no official source metadata
 - n100-ticker-changes-2016.yaml 2016-04-18: legacy change has no official source metadata
-- n100-ticker-changes-2016.yaml 2016-06-10: legacy change has no official source metadata
+- n100-ticker-changes-2016.yaml 2016-06-20: no official press release; recorded from secondary evidence (https://mondovisione.com/news/dentsply-sirona-inc-to-join-the-nasdaq-100-index-beginning-june-20-2016-2016611)
 - n100-ticker-changes-2016.yaml 2016-07-18: legacy change has no official source metadata
 - n100-ticker-changes-2016.yaml 2016-10-19: legacy change has no official source metadata
 - n100-ticker-changes-2016.yaml 2016-12-19: legacy change has no official source metadata
