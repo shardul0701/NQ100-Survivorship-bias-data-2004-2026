@@ -1,6 +1,6 @@
 {
   "index_name": "Nasdaq-100",
-  "fetched_at": "2026-12-23T17:53:50+00:00",
+  "fetched_at": "2026-12-24T03:21:22+00:00",
   "sources_attempted": 1,
   "candidate_urls": 0,
   "discovery_sources": 1,
@@ -16,8 +16,8 @@
   "successful": false,
   "last_successful_fetch_at": "2026-12-03T13:23:58+00:00",
   "ndx_fallback": {
-    "source": "https://indexes.nasdaqomx.com/Index/WeightingData (NDX, EOD 2026-12-22)",
-    "as_of": "2026-12-22",
+    "source": "https://indexes.nasdaqomx.com/Index/WeightingData (NDX, EOD 2026-12-23)",
+    "as_of": "2026-12-23",
     "count": 101,
     "missing_from_pit": [],
     "extra_in_pit": []
