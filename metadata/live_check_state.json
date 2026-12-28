@@ -1,6 +1,6 @@
 {
   "index_name": "Nasdaq-100",
-  "checked_at": "2026-12-26T03:05:36+00:00",
+  "checked_at": "2026-12-28T21:29:42+00:00",
   "status": "pass",
   "pit_count_today": 101,
   "official_source": "nasdaq_index",
@@ -38,16 +38,16 @@
       "url": "https://raw.githubusercontent.com/jmccarrell/n100tickers/main/src/nasdaq_100_ticker_history/n100-ticker-changes-2026.yaml",
       "role": "advisory",
       "reachable": true,
-      "as_of": "2026-12-25",
+      "as_of": "2026-12-28",
       "count": 101,
       "error": null,
       "missing_from_pit": [],
       "extra_in_pit": [],
       "window": [
-        "2026-12-25"
+        "2026-12-28"
       ]
     }
   ],
   "coverage_problem": "",
-  "last_pass_at": "2026-12-26T03:05:36+00:00"
+  "last_pass_at": "2026-12-28T21:29:42+00:00"
 }
