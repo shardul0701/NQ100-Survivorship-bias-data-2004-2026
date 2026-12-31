@@ -1,6 +1,6 @@
 {
   "index_name": "Nasdaq-100",
-  "checked_at": "2026-12-31T03:43:44+00:00",
+  "checked_at": "2026-12-31T18:44:47+00:00",
   "status": "pass",
   "pit_count_today": 101,
   "official_source": "nasdaq_index",
@@ -24,20 +24,6 @@
       "url": "https://dng-api.invesco.com/cache/v1/accounts/en_US/shareclasses/QQQ/holdings/fund?idType=ticker&productType=ETF",
       "role": "advisory",
       "reachable": true,
-      "as_of": "2026-12-29",
-      "count": 101,
-      "error": null,
-      "missing_from_pit": [],
-      "extra_in_pit": [],
-      "window": [
-        "2026-12-29"
-      ]
-    },
-    {
-      "name": "upstream_n100tickers",
-      "url": "https://raw.githubusercontent.com/jmccarrell/n100tickers/main/src/nasdaq_100_ticker_history/n100-ticker-changes-2026.yaml",
-      "role": "advisory",
-      "reachable": true,
       "as_of": "2026-12-30",
       "count": 101,
       "error": null,
@@ -46,8 +32,22 @@
       "window": [
         "2026-12-30"
       ]
+    },
+    {
+      "name": "upstream_n100tickers",
+      "url": "https://raw.githubusercontent.com/jmccarrell/n100tickers/main/src/nasdaq_100_ticker_history/n100-ticker-changes-2026.yaml",
+      "role": "advisory",
+      "reachable": true,
+      "as_of": "2026-12-31",
+      "count": 101,
+      "error": null,
+      "missing_from_pit": [],
+      "extra_in_pit": [],
+      "window": [
+        "2026-12-31"
+      ]
     }
   ],
   "coverage_problem": "",
-  "last_pass_at": "2026-12-31T03:43:44+00:00"
+  "last_pass_at": "2026-12-31T18:44:47+00:00"
 }
