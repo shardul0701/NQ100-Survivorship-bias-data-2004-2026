@@ -1,22 +1,22 @@
 {
   "index_name": "Nasdaq-100",
-  "checked_at": "2026-12-30T18:26:44+00:00",
+  "checked_at": "2026-12-31T03:43:44+00:00",
   "status": "pass",
   "pit_count_today": 101,
   "official_source": "nasdaq_index",
   "sources": [
     {
       "name": "nasdaq_index",
-      "url": "https://indexes.nasdaqomx.com/Index/WeightingData (NDX, EOD 2026-12-29)",
+      "url": "https://indexes.nasdaqomx.com/Index/WeightingData (NDX, EOD 2026-12-30)",
       "role": "official",
       "reachable": true,
-      "as_of": "2026-12-29",
+      "as_of": "2026-12-30",
       "count": 101,
       "error": null,
       "missing_from_pit": [],
       "extra_in_pit": [],
       "window": [
-        "2026-12-29"
+        "2026-12-30"
       ]
     },
     {
@@ -49,5 +49,5 @@
     }
   ],
   "coverage_problem": "",
-  "last_pass_at": "2026-12-30T18:26:44+00:00"
+  "last_pass_at": "2026-12-31T03:43:44+00:00"
 }
