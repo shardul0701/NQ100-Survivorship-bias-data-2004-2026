@@ -1,16 +1,25 @@
 {
   "index_name": "Nasdaq-100",
-  "fetched_at": "2027-01-01T18:51:46+00:00",
+  "fetched_at": "2027-01-02T03:31:46+00:00",
   "sources_attempted": 1,
-  "candidate_urls": 10,
+  "candidate_urls": 0,
   "discovery_sources": 1,
-  "crawled_urls": 8,
-  "parsed_candidates": 10,
-  "manual_review_items": 2,
-  "errors": [],
-  "successful_fetches": 12,
-  "failed_fetches": 0,
-  "blocked_fetches": 0,
-  "successful": true,
-  "last_successful_fetch_at": "2027-01-01T18:51:46+00:00"
+  "crawled_urls": 0,
+  "parsed_candidates": 0,
+  "manual_review_items": 0,
+  "errors": [
+    "https://ir.nasdaq.com/news-and-events/press-releases: 403 Client Error: Forbidden for url: https://ir.nasdaq.com/news-and-events/press-releases"
+  ],
+  "successful_fetches": 0,
+  "failed_fetches": 1,
+  "blocked_fetches": 1,
+  "successful": false,
+  "last_successful_fetch_at": "2027-01-01T18:51:46+00:00",
+  "ndx_fallback": {
+    "source": "https://indexes.nasdaqomx.com/Index/WeightingData (NDX, EOD 2026-12-31)",
+    "as_of": "2026-12-31",
+    "count": 101,
+    "missing_from_pit": [],
+    "extra_in_pit": []
+  }
 }
